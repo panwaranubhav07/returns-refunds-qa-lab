@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar glass-panel" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">QA</div>
+        <div>
+          <p class="brand-title">Returns &amp; Refunds</p>
+          <p class="brand-subtitle">Software QA Lab · Anubhav Panwar</p>
+        </div>
+      </div>
+
+      <nav class="nav-group" aria-label="Workbench sections">
+        <span class="nav-label">Workbench</span>
+        <a href="/" class="nav-link {% if active_nav == 'overview' %}is-active{% endif %}">Overview</a>
+        <a href="/orders" class="nav-link {% if active_nav == 'orders' %}is-active{% endif %}">Customer Orders</a>
+        <a href="/review" class="nav-link {% if active_nav == 'review' %}is-active{% endif %}">Review Queue</a>
+      </nav>
+
+      <nav class="nav-group" aria-label="Developer tools">
+        <span class="nav-label">Verification</span>
+        <a href="/docs" class="nav-link">API Docs (Swagger)</a>
+        <a href="/health" class="nav-link">Health Endpoint</a>
+      </nav>
+
+      <div class="sidebar-note">
+        <strong>Local Portfolio Demo</strong>
+        Predefined Customer and Reviewer views operate against one local SQLite ledger with simulated INR currency and UTC timestamps.
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar glass-panel">
+        <div class="topbar-left">
+          <span class="demo-mark">
+            <span class="demo-dot" aria-hidden="true"></span>
+            Local demo
+          </span>
+          <span class="section-meta">
+            {% if active_nav == 'orders' %}
+              Role: Customer View (Shopper)
+            {% elif active_nav == 'review' %}
+              Role: Reviewer View (Ops Lead)
+            {% else %}
+              Role: Shared QA Workbench
+            {% endif %}
+          </span>
+        </div>
+        <div class="topbar-meta">
+          <span class="mono" title="Server clock used for 14-day UTC eligibility">{{ current_utc }}</span>
+        </div>
+      </header>
+
+      {% if notice_text %}
+        <div class="banner banner-{{ notice_kind }}" role="status">
+          <span>{{ notice_text }}</span>
+        </div>
+      {% endif %}
+
+      {% if error_message %}
+        <div class="banner banner-error" role="alert">
+          <span>{{ error_message }}</span>
+          {% if error_code %}
+            <span class="banner-code">{{ error_code }}</span>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <main>
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+</body>
+</html>
+

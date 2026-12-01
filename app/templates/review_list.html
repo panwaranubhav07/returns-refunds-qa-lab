@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="stack">
+  <section class="page-header">
+    <div>
+      <h1 class="page-title">Review Queue</h1>
+      <p class="page-subtitle">
+        Demo reviewer workbench to approve or reject return requests and record idempotent INR refunds.
+      </p>
+    </div>
+    <div class="header-actions">
+      <a href="/orders" class="btn btn-secondary">Customer Orders</a>
+    </div>
+  </section>
+
+  <section class="surface-card">
+    {% if returns %}
+      <div class="table-wrap">
+        <table class="data-table responsive-table">
+          <thead>
+            <tr>
+              <th>Return ID</th>
+              <th>Order / Item</th>
+              <th>Reason</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Updated (UTC)</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in returns %}
+              <tr>
+                <td data-label="Return ID">
+                  <a href="/review/{{ item.id }}" class="mono"><strong>{{ item.id }}</strong></a>
+                  <span class="cell-sub">{{ item.customer_name }}</span>
+                </td>
+                <td data-label="Order / Item">
+                  <span class="mono">{{ item.order_id }}</span>
+                  <span class="cell-sub">{{ item.item_name }}</span>
+                </td>
+                <td data-label="Reason">{{ item.reason_label }}</td>
+                <td data-label="Amount" class="tabular"><strong>{{ item.amount_display }}</strong></td>
+                <td data-label="Status">
+                  <span class="status-pill status-{{ item.status.value | lower }}">
+                    {{ item.status.value }}
+                  </span>
+                </td>
+                <td data-label="Updated (UTC)" class="mono">{{ item.updated_at | utc_display }}</td>
+                <td data-label="Action">
+                  <a href="/review/{{ item.id }}" class="btn btn-primary btn-sm">Review</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        No return requests are in the queue yet. Open <a href="/orders">Customer Orders</a> to submit a return.
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+

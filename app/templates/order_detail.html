@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set order = detail.order %}
+<div class="stack">
+  <section class="page-header">
+    <div>
+      <h1 class="page-title">Order <span class="mono">{{ order.id }}</span></h1>
+      <p class="page-subtitle">{{ order.item_name }} · {{ order.customer_name }}</p>
+    </div>
+    <div class="header-actions">
+      <a href="/orders" class="btn btn-secondary">All orders</a>
+      {% if order.linked_return %}
+        <a href="/review/{{ order.linked_return.id }}" class="btn btn-primary">Open in Review Queue</a>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="detail-grid">
+    <div class="stack">
+      <section class="surface-card">
+        <div class="card-head">
+          <h2 class="section-title">Order Facts</h2>
+          {% if order.linked_return %}
+            <span class="status-pill status-{{ order.linked_return.status.value | lower }}">
+              {{ order.linked_return.status.value }}
+            </span>
+          {% elif order.is_eligible_for_return %}
+            <span class="status-pill status-eligible">ELIGIBLE</span>
+          {% else %}
+            <span class="status-pill status-expired">EXPIRED</span>
+          {% endif %}
+        </div>
+
+        <dl class="facts-grid">
+          <div class="fact-item">
+            <dt>Order ID</dt>
+            <dd class="mono">{{ order.id }}</dd>
+          </div>
+          <div class="fact-item">
+            <dt>Customer</dt>
+            <dd>{{ order.customer_name }} ({{ order.customer_email }})</dd>
+          </div>
+          <div class="fact-item">
+            <dt>Item</dt>
+            <dd>{{ order.item_name }} · <span class="mono">{{ order.item_sku }}</span></dd>
+          </div>
+          <div class="fact-item">
+            <dt>Refundable Order Amount</dt>
+            <dd class="tabular"><strong>{{ order.amount_display }}</strong> ({{ order.amount_paise }} paise)</dd>
+          </div>
+          <div class="fact-item">
+            <dt>Delivered At (UTC)</dt>
+            <dd class="mono">{{ order.delivered_at | utc_display }}</dd>
+          </div>
+          <div class="fact-item">
+            <dt>Return Window Deadline (UTC)</dt>
+            <dd class="mono">{{ order.return_deadline_at | utc_display }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {% if detail.refund %}
+        <section class="surface-card receipt-card">
+          <div class="card-head">
+            <h2 class="section-title">Customer Refund Outcome</h2>
+            <span class="status-pill status-refund_recorded">REFUND_RECORDED</span>
+          </div>
+          <dl class="facts-grid">
+            <div class="fact-item">
+              <dt>Receipt ID</dt>
+              <dd class="mono"><strong>{{ detail.refund.id }}</strong></dd>
+            </div>
+            <div class="fact-item">
+              <dt>Refunded Amount</dt>
+              <dd class="receipt-amount tabular">{{ detail.refund.amount_display }}</dd>
+            </div>
+            <div class="fact-item">
+              <dt>Recorded At (UTC)</dt>
+              <dd class="mono">{{ detail.refund.created_at | utc_display }}</dd>
+            </div>
+            <div class="fact-item">
+              <dt>Currency</dt>
+              <dd class="mono">{{ detail.refund.currency }} (Simulated)</dd>
+            </div>
+          </dl>
+        </section>
+      {% endif %}
+
+      <section class="surface-card">
+        <div class="card-head">
+          <h2 class="section-title">Return Timeline</h2>
+          <span class="section-meta">Persisted UTC audit trail</span>
+        </div>
+
+        {% if detail.audit_events %}
+          <ol class="timeline">
+            {% for ev in detail.audit_events %}
+              <li class="timeline-item">
+                <div class="timeline-top">
+                  <span class="timeline-event">{{ ev.event_type.value }}</span>
+                  <span class="timeline-time mono">{{ ev.created_at | utc_display }}</span>
+                </div>
+                <div class="timeline-meta">
+                  Actor: <strong>{{ ev.actor }}</strong> ·
+                  State:
+                  {% if ev.from_status %}
+                    <span class="mono">{{ ev.from_status }}</span> &rarr;
+                  {% endif %}
+                  <span class="mono">{{ ev.to_status }}</span>
+                  {% if ev.details.reason_label %}
+                    · Reason: {{ ev.details.reason_label }}
+                  {% endif %}
+                  {% if ev.details.note %}
+                    · Note: “{{ ev.details.note }}”
+                  {% endif %}
+                </div>
+              </li>
+            {% endfor %}
+          </ol>
+        {% else %}
+          <div class="empty-state">
+            No return events recorded for this order yet.
+          </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="stack">
+      <section class="surface-card">
+        <div class="card-head">
+          <h2 class="section-title">Return Request</h2>
+        </div>
+
+        {% if order.linked_return %}
+          <div class="stack">
+            <p class="page-subtitle">
+              A return request already exists for this order. Each order supports one return request over its lifetime (R01).
+            </p>
+            <dl class="facts-grid">
+              <div class="fact-item">
+                <dt>Return ID</dt>
+                <dd class="mono"><strong>{{ order.linked_return.id }}</strong></dd>
+              </div>
+              <div class="fact-item">
+                <dt>Current Status</dt>
+                <dd>
+                  <span class="status-pill status-{{ order.linked_return.status.value | lower }}">
+                    {{ order.linked_return.status.value }}
+                  </span>
+                </dd>
+              </div>
+              <div class="fact-item">
+                <dt>Reason</dt>
+                <dd>{{ order.linked_return.reason_label }}</dd>
+              </div>
+              <div class="fact-item">
+                <dt>Requested At (UTC)</dt>
+                <dd class="mono">{{ order.linked_return.requested_at | utc_display }}</dd>
+              </div>
+            </dl>
+            <a href="/review/{{ order.linked_return.id }}" class="btn btn-primary">
+              Inspect in Review Queue
+            </a>
+          </div>
+        {% elif order.is_eligible_for_return %}
+          <form method="post" action="/orders/{{ order.id }}/returns" class="form-stack">
+            <p class="field-hint">
+              Eligible through <strong class="mono">{{ order.return_deadline_at | utc_display }}</strong> (14 days from delivery).
+            </p>
+            <div class="field">
+              <label for="reason">Return reason</label>
+              <select id="reason" name="reason" required>
+                <option value="">Select a reason…</option>
+                {% for code, label in return_reasons.items() %}
+                  <option value="{{ code }}" {% if selected_reason == code %}selected{% endif %}>
+                    {{ label }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Submit return request</button>
+          </form>
+        {% else %}
+          <div class="stack">
+            <p class="banner banner-info">
+              <span>{{ order.eligibility_reason }}</span>
+            </p>
+            <p class="field-hint">
+              Return requests are blocked after <span class="mono">{{ order.return_deadline_at | utc_display }}</span>.
+            </p>
+            <button type="button" class="btn btn-secondary" disabled title="Return window expired">
+              Return request unavailable (expired)
+            </button>
+          </div>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+

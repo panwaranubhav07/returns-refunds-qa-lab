@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set ret = detail.return_request %}
+{% set order = detail.order %}
+<div class="stack">
+  <section class="page-header">
+    <div>
+      <h1 class="page-title">Return <span class="mono">{{ ret.id }}</span></h1>
+      <p class="page-subtitle">
+        Order <span class="mono">{{ ret.order_id }}</span> · {{ ret.item_name }} · {{ ret.customer_name }}
+      </p>
+    </div>
+    <div class="header-actions">
+      <a href="/review" class="btn btn-secondary">Back to Review Queue</a>
+      <a href="/orders/{{ ret.order_id }}" class="btn btn-secondary">Customer Order View</a>
+    </div>
+  </section>
+
+  <div class="detail-grid">
+    <div class="stack">
+      <section class="surface-card">
+        <div class="card-head">
+          <h2 class="section-title">Return Request Details</h2>
+          <span class="status-pill status-{{ ret.status.value | lower }}">
+            {{ ret.status.value }}
+          </span>
+        </div>
+
+        <dl class="facts-grid">
+          <div class="fact-item">
+            <dt>Return ID</dt>
+            <dd class="mono">{{ ret.id }}</dd>
+          </div>
+          <div class="fact-item">
+            <dt>Order ID</dt>
+            <dd class="mono"><a href="/orders/{{ ret.order_id }}">{{ ret.order_id }}</a></dd>
+          </div>
+          <div class="fact-item">
+            <dt>Customer</dt>
+            <dd>{{ ret.customer_name }}</dd>
+          </div>
+          <div class="fact-item">
+            <dt>Order Amount (Source of Truth)</dt>
+            <dd class="tabular"><strong>{{ ret.amount_display }}</strong> ({{ ret.amount_paise }} paise)</dd>
+          </div>
+          <div class="fact-item">
+            <dt>Return Reason</dt>
+            <dd>{{ ret.reason_label }} (<span class="mono">{{ ret.reason_code }}</span>)</dd>
+          </div>
+          <div class="fact-item">
+            <dt>Requested At (UTC)</dt>
+            <dd class="mono">{{ ret.requested_at | utc_display }}</dd>
+          </div>
+          {% if ret.decided_at %}
+            <div class="fact-item">
+              <dt>Decided At (UTC)</dt>
+              <dd class="mono">{{ ret.decided_at | utc_display }}</dd>
+            </div>
+            <div class="fact-item">
+              <dt>Reviewer Note</dt>
+              <dd>{{ ret.reviewer_note or "—" }}</dd>
+            </div>
+          {% endif %}
+        </dl>
+      </section>
+
+      {% if detail.refund %}
+        <section class="surface-card receipt-card" aria-label="Refund receipt">
+          <div class="card-head">
+            <div>
+              <h2 class="section-title">Simulated Refund Receipt</h2>
+              <span class="section-meta">Single ledger row committed atomically with audit event</span>
+            </div>
+            <span class="status-pill status-refund_recorded">REFUND_RECORDED</span>
+          </div>
+          <dl class="facts-grid">
+            <div class="fact-item">
+              <dt>Receipt / Refund ID</dt>
+              <dd class="mono"><strong>{{ detail.refund.id }}</strong></dd>
+            </div>
+            <div class="fact-item">
+              <dt>Amount Paid (Simulated)</dt>
+              <dd class="receipt-amount tabular">{{ detail.refund.amount_display }}</dd>
+            </div>
+            <div class="fact-item">
+              <dt>Idempotency Key</dt>
+              <dd class="mono">{{ detail.refund.idempotency_key }}</dd>
+            </div>
+            <div class="fact-item">
+              <dt>Recorded By</dt>
+              <dd>{{ detail.refund.recorded_by }}</dd>
+            </div>
+            <div class="fact-item">
+              <dt>Recorded At (UTC)</dt>
+              <dd class="mono">{{ detail.refund.created_at | utc_display }}</dd>
+            </div>
+            <div class="fact-item">
+              <dt>Order Reference</dt>
+              <dd class="mono">{{ detail.refund.order_id }}</dd>
+            </div>
+          </dl>
+        </section>
+      {% endif %}
+
+      <section class="surface-card">
+        <div class="card-head">
+          <h2 class="section-title">Audit Timeline</h2>
+          <span class="section-meta">{{ detail.audit_events | length }} persisted event(s)</span>
+        </div>
+        <ol class="timeline">
+          {% for ev in detail.audit_events %}
+            <li class="timeline-item">
+              <div class="timeline-top">
+                <span class="timeline-event">{{ ev.event_type.value }}</span>
+                <span class="timeline-time mono">{{ ev.created_at | utc_display }}</span>
+              </div>
+              <div class="timeline-meta">
+                Actor: <strong>{{ ev.actor }}</strong> ·
+                State:
+                {% if ev.from_status %}
+                  <span class="mono">{{ ev.from_status }}</span> &rarr;
+                {% endif %}
+                <span class="mono">{{ ev.to_status }}</span>
+                {% if ev.details.refund_id %}
+                  · Receipt: <span class="mono">{{ ev.details.refund_id }}</span>
+                {% endif %}
+                {% if ev.details.idempotency_key %}
+                  · Key: <span class="mono">{{ ev.details.idempotency_key }}</span>
+                {% endif %}
+                {% if ev.details.note %}
+                  · Note: “{{ ev.details.note }}”
+                {% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
+    </div>
+
+    <aside class="stack">
+      <section class="surface-card">
+        <div class="card-head">
+          <h2 class="section-title">Reviewer Actions</h2>
+        </div>
+
+        {% if ret.status.value == 'REQUESTED' %}
+          <form method="post" action="/review/{{ ret.id }}/approve" class="form-stack">
+            <div class="field">
+              <label for="reviewer-note">Decision note (optional)</label>
+              <textarea
+                id="reviewer-note"
+                name="note"
+                placeholder="Verification note for the audit log…"
+                maxlength="300"
+              >{{ draft_note }}</textarea>
+            </div>
+            <div class="action-row">
+              <button type="submit" class="btn btn-primary">Approve return</button>
+              <button
+                type="submit"
+                formaction="/review/{{ ret.id }}/reject"
+                class="btn btn-danger"
+              >
+                Reject return
+              </button>
+            </div>
+          </form>
+        {% elif ret.status.value == 'APPROVED' %}
+          <form method="post" action="/review/{{ ret.id }}/refund" class="form-stack">
+            <input type="hidden" name="idempotency_key" value="{{ ret.ui_refund_token }}">
+            <p class="field-hint">
+              This return is approved. Recording a refund posts exactly
+              <strong class="tabular">{{ ret.amount_display }}</strong> from order
+              <span class="mono">{{ ret.order_id }}</span>.
+            </p>
+            <div class="fact-item">
+              <dt>Attempt Idempotency Token</dt>
+              <dd class="mono">{{ ret.ui_refund_token }}</dd>
+            </div>
+            <button type="submit" class="btn btn-primary">Record simulated refund</button>
+          </form>
+        {% elif ret.status.value == 'REJECTED' %}
+          <div class="stack">
+            <p class="banner banner-error">
+              <span>Terminal state: REJECTED. Refunds are blocked and no additional return can be opened for {{ ret.order_id }}.</span>
+            </p>
+            <button type="button" class="btn btn-secondary" disabled title="Rejected returns cannot be refunded">
+              Refund unavailable (rejected)
+            </button>
+          </div>
+        {% elif ret.status.value == 'REFUND_RECORDED' %}
+          <div class="stack">
+            <p class="banner banner-success">
+              <span>Terminal state: REFUND_RECORDED. Re-submitting the original attempt key returns the existing receipt without duplicating the ledger row.</span>
+            </p>
+            {% if detail.refund %}
+              <form method="post" action="/review/{{ ret.id }}/refund" class="form-stack">
+                <input
+                  type="hidden"
+                  name="idempotency_key"
+                  value="{{ detail.refund.idempotency_key }}"
+                >
+                <button type="submit" class="btn btn-secondary">
+                  Replay with original key
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+

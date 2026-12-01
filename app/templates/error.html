@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="stack">
+  <section class="surface-card">
+    <div class="card-head">
+      <h1 class="page-title">Request Cannot Be Completed ({{ status_code }})</h1>
+      {% if error_code %}
+        <span class="banner-code">{{ error_code }}</span>
+      {% endif %}
+    </div>
+    <p class="page-subtitle">{{ error_message }}</p>
+    <div class="header-actions" style="margin-top: 16px;">
+      <a href="{{ back_url }}" class="btn btn-primary">{{ back_label }}</a>
+      <a href="/" class="btn btn-secondary">Overview</a>
+    </div>
+  </section>
+</div>
+{% endblock %}
+

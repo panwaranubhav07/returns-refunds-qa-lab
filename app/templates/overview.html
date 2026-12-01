@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="stack">
+  <section class="page-header">
+    <div>
+      <h1 class="page-title">Returns &amp; Refunds Workbench</h1>
+      <p class="page-subtitle">
+        Verify 14-day UTC eligibility, single-request limits, reviewer decisions, and idempotent INR refund receipts.
+      </p>
+    </div>
+    <div class="header-actions">
+      <a href="/orders" class="btn btn-primary">View orders</a>
+      <a href="/review" class="btn btn-secondary">Open review queue</a>
+    </div>
+  </section>
+
+  <section class="metrics-grid" aria-label="Live database summary">
+    <article class="metric-card glass-panel">
+      <span class="metric-label">Orders</span>
+      <span class="metric-value tabular">{{ metrics.orders_count }}</span>
+      <span class="metric-foot">Persisted delivered demo orders</span>
+    </article>
+    <article class="metric-card glass-panel">
+      <span class="metric-label">Pending reviews</span>
+      <span class="metric-value tabular">{{ metrics.pending_reviews_count }}</span>
+      <span class="metric-foot">
+        {{ metrics.approved_awaiting_refund_count }} approved awaiting refund
+      </span>
+    </article>
+    <article class="metric-card glass-panel">
+      <span class="metric-label">Recorded refunds</span>
+      <span class="metric-value tabular">{{ metrics.recorded_refunds_count }}</span>
+      <span class="metric-foot">Simulated INR ledger entries</span>
+    </article>
+  </section>
+
+  <section class="surface-card">
+    <div class="card-head">
+      <div>
+        <h2 class="section-title">Recent Orders</h2>
+        <span class="section-meta">Click any order to inspect its UTC deadline or submit a return</span>
+      </div>
+      <a href="/orders" class="btn btn-secondary btn-sm">All orders</a>
+    </div>
+
+    {% if recent_orders %}
+      <div class="table-wrap">
+        <table class="data-table responsive-table">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Item</th>
+              <th>Delivered (UTC)</th>
+              <th>Amount</th>
+              <th>Return Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in recent_orders %}
+              <tr>
+                <td data-label="Order ID">
+                  <a href="/orders/{{ order.id }}" class="mono"><strong>{{ order.id }}</strong></a>
+                  <span class="cell-sub">{{ order.customer_name }}</span>
+                </td>
+                <td data-label="Item">
+                  <span>{{ order.item_name }}</span>
+                  <span class="cell-sub mono">{{ order.item_sku }}</span>
+                </td>
+                <td data-label="Delivered (UTC)" class="mono">{{ order.delivered_at | utc_display }}</td>
+                <td data-label="Amount" class="tabular"><strong>{{ order.amount_display }}</strong></td>
+                <td data-label="Return Status">
+                  {% if order.linked_return %}
+                    <span class="status-pill status-{{ order.linked_return.status.value | lower }}">
+                      {{ order.linked_return.status.value }}
+                    </span>
+                  {% elif order.is_eligible_for_return %}
+                    <span class="status-pill status-eligible">ELIGIBLE</span>
+                  {% else %}
+                    <span class="status-pill status-expired">EXPIRED</span>
+                  {% endif %}
+                </td>
+                <td data-label="Action">
+                  <a href="/orders/{{ order.id }}" class="btn btn-secondary btn-sm">Open order</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        No orders found. Run <span class="mono">uv run python -m app.seed</span> to populate demo records.
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="surface-card">
+    <div class="card-head">
+      <h2 class="section-title">Guided QA Scenarios</h2>
+      <span class="section-meta">Pre-seeded cases aligned with R01–R06</span>
+    </div>
+    <div class="quick-strip">
+      <div class="quick-tile">
+        <span class="quick-tile-title">1. Happy Path &amp; Replay (<span class="mono">ORD-1001</span>)</span>
+        <span class="quick-tile-desc">Request return, approve in review queue, record INR refund, and replay the same key.</span>
+        <a href="/orders/ORD-1001" class="btn btn-secondary btn-sm">Start with ORD-1001</a>
+      </div>
+      <div class="quick-tile">
+        <span class="quick-tile-title">2. Terminal Rejection (<span class="mono">ORD-1002</span>)</span>
+        <span class="quick-tile-desc">Request return, reject in review queue, and confirm refund &amp; second-return blocks.</span>
+        <a href="/orders/ORD-1002" class="btn btn-secondary btn-sm">Inspect ORD-1002</a>
+      </div>
+      <div class="quick-tile">
+        <span class="quick-tile-title">3. 14-Day UTC Cutoff (<span class="mono">ORD-1003</span>)</span>
+        <span class="quick-tile-desc">Delivered 18 days ago — demonstrates R01 deadline enforcement and disabled request.</span>
+        <a href="/orders/ORD-1003" class="btn btn-secondary btn-sm">Inspect ORD-1003</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+

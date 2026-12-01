@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="stack">
+  <section class="page-header">
+    <div>
+      <h1 class="page-title">Customer Orders</h1>
+      <p class="page-subtitle">
+        Demo shopper view showing delivered orders, 14-day UTC eligibility, and current return outcomes.
+      </p>
+    </div>
+    <div class="header-actions">
+      <a href="/review" class="btn btn-secondary">Switch to Review Queue</a>
+    </div>
+  </section>
+
+  <section class="surface-card">
+    {% if orders %}
+      <div class="table-wrap">
+        <table class="data-table responsive-table">
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Item</th>
+              <th>Delivered (UTC)</th>
+              <th>Return Deadline (UTC)</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+              <tr>
+                <td data-label="Order">
+                  <a href="/orders/{{ order.id }}" class="mono"><strong>{{ order.id }}</strong></a>
+                  <span class="cell-sub">{{ order.customer_name }}</span>
+                </td>
+                <td data-label="Item">
+                  <span>{{ order.item_name }}</span>
+                  <span class="cell-sub mono">{{ order.item_sku }}</span>
+                </td>
+                <td data-label="Delivered (UTC)" class="mono">{{ order.delivered_at | utc_display }}</td>
+                <td data-label="Deadline (UTC)" class="mono">{{ order.return_deadline_at | utc_display }}</td>
+                <td data-label="Amount" class="tabular"><strong>{{ order.amount_display }}</strong></td>
+                <td data-label="Status">
+                  {% if order.linked_return %}
+                    <span class="status-pill status-{{ order.linked_return.status.value | lower }}">
+                      {{ order.linked_return.status.value }}
+                    </span>
+                    <span class="cell-sub mono">{{ order.linked_return.id }}</span>
+                  {% elif order.is_eligible_for_return %}
+                    <span class="status-pill status-eligible">ELIGIBLE</span>
+                  {% else %}
+                    <span class="status-pill status-expired">EXPIRED</span>
+                  {% endif %}
+                </td>
+                <td data-label="Action">
+                  <a href="/orders/{{ order.id }}" class="btn btn-primary btn-sm">View detail</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        No customer orders are currently stored in the demo database.
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+

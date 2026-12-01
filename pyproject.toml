@@ -1,0 +1,34 @@
+[project]
+name = "returns-refunds-qa-lab"
+version = "0.1.0"
+description = "Returns & Refunds Software QA Lab — FastAPI, SQLite, and Jinja2 portfolio workbench by Anubhav Panwar."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115.0",
+    "jinja2>=3.1.4",
+    "python-multipart>=0.0.12",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[dependency-groups]
+dev = [
+    "axe-playwright-python>=0.1.4",
+    "httpx>=0.27.2",
+    "pytest>=8.3.3",
+    "pytest-playwright>=0.6.2",
+    "ruff>=0.7.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["B008"]
+
